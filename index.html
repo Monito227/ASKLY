@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASKLY — Preguntas privadas, respuestas solo para ti</title>
+<meta name="description" content="Crea preguntas, comparte tu enlace y lee las respuestas solo tú.">
+<meta name="theme-color" content="#6d28d9">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{--vio:#6d28d9;--blue:#2563eb;--bg:#f6f7fb;--card:#fff;--ink:#14142b;--mut:#5b5b78;--line:#e5e6f0;--ok:#15803d}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 80px}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.logo{font-weight:900;font-size:24px;letter-spacing:.5px}.logo span{color:var(--vio)}
+.btn{min-height:48px;padding:12px 20px;border-radius:14px;border:0;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-p{background:linear-gradient(120deg,var(--vio),var(--blue));color:#fff}
+.btn-g{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.6}
+.hero{text-align:center;padding:36px 10px 10px}
+.hero h1{font-size:clamp(30px,6vw,52px);line-height:1.05;margin:8px 0}
+.hero p{color:var(--mut);font-size:18px;max-width:640px;margin:12px auto}
+.grad{background:linear-gradient(120deg,var(--vio),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grid{display:grid;gap:16px}@media(min-width:760px){.grid3{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 8px 30px rgba(20,20,60,.05)}
+.card h3{margin:6px 0}.card p{color:var(--mut)}
+input,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;background:#fff}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.err{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:12px;border-radius:12px;margin:12px 0}
+.ok{color:var(--ok);background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:12px;margin:12px 0}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.check input{width:22px;height:22px;min-height:22px}
+.qitem{cursor:pointer}.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#ede9fe;color:#5b21b6}
+.badge.blue{background:#dbeafe;color:#1e40af}.badge.grey{background:#e5e7eb;color:#374151}
+.small{font-size:14px;color:var(--mut)} .mono{font-family:ui-monospace,monospace;word-break:break-all}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.seg button.on{background:var(--vio);color:#fff;border-color:var(--vio)}
+</style></head>
+<body><div class="wrap">
+<header class="top"><div class="logo">ASK<span>LY</span></div><div id="hdr"></div></header>
+<div id="app"></div>
+</div>
+<script>
+const app=document.getElementById('app'), hdr=document.getElementById('hdr');
+let USER=null;
+function el(t,cls,txt){const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function escClear(n){n.textContent=''}
+async function api(method,path,data){
+  const o={method,headers:{'Content-Type':'application/json'}};
+  if(data!=null)o.body=JSON.stringify(data);
+  const r=await fetch(path,o); let j={}; try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||'Algo salió mal.');
+  return j;
+}
+function msg(txt,ok){const d=el('div',ok?'ok':'err',txt);d.setAttribute('role','alert');return d}
+function header(){
+  escClear(hdr); hdr.style.display='flex'; hdr.style.gap='8px';
+  if(USER){
+    const b=el('button','btn btn-g','Mi panel'); b.onclick=()=>{location.pathname='/app'}; hdr.appendChild(b);
+    const l=el('button','btn btn-g','Salir'); l.onclick=async()=>{await api('POST','/api/logout',{});USER=null;location.pathname='/'}; hdr.appendChild(l);
+  } else {
+    const b=el('button','btn btn-g','Iniciar sesión'); b.onclick=()=>{location.pathname='/app'}; hdr.appendChild(b);
+  }
+}
+function landing(){
+  escClear(app);
+  const h=el('div','hero');
+  h.appendChild(el('div','badge','Preguntas privadas'));
+  const h1=el('h1'); h1.appendChild(document.createTextNode('Pregunta en privado. '));
+  const s=el('span','grad','Responde solo tú.'); h1.appendChild(s); h.appendChild(h1);
+  h.appendChild(el('p',null,'Crea una pregunta, comparte tu enlace único y recibe respuestas que solo tú puedes ver. Nadie más — ni quienes responden — verá lo que te escribieron.'));
+  const row=el('div','row'); row.style.maxWidth='520px'; row.style.margin='18px auto';
+  const c=el('button','btn btn-p','Crear una pregunta'); c.onclick=()=>{location.pathname='/app'}; row.appendChild(c);
+  const c2=el('button','btn btn-g','Cómo funciona'); c2.onclick=()=>document.getElementById('how').scrollIntoView({behavior:'smooth'}); row.appendChild(c2);
+  h.appendChild(row); app.appendChild(h);
+  const g=el('div','grid grid3'); g.id='how'; g.style.marginTop='26px';
+  [['1 · Crea tu pregunta','Escribe tu pregunta, añade una descripción si quieres y elige si aceptas respuestas anónimas, con identidad, o ambas.'],
+   ['2 · Comparte tu enlace','Cada pregunta genera un enlace único. Envíalo por WhatsApp, correo o donde quieras.'],
+   ['3 · Lee solo tú','Las respuestas llegan a tu panel privado. Quien responde nunca ve las respuestas de otros.']]
+   .forEach(([t,p])=>{const card=el('div','card');card.appendChild(el('h3',null,t));card.appendChild(el('p',null,p));g.appendChild(card)});
+  app.appendChild(g);
+  const priv=el('div','card'); priv.style.marginTop='16px';
+  priv.appendChild(el('h3',null,'🔒 Privacidad en el servidor, no solo en la pantalla'));
+  priv.appendChild(el('p',null,'Las respuestas se guardan con permisos en la base de datos: solo la cuenta creadora puede consultarlas. Las respuestas anónimas no guardan nombre ni identidad.'));
+  app.appendChild(priv);
+}
+function authView(){
+  escClear(app);
+  const card=el('div','card'); card.style.maxWidth='520px'; card.style.margin='20px auto';
+  card.appendChild(el('h2',null,'Entra a tu panel'));
+  card.appendChild(el('p','small','Crea tu cuenta o inicia sesión para crear preguntas y leer respuestas.'));
+  const errBox=el('div'); card.appendChild(errBox);
+  let mode='login';
+  const f=el('form');
+  const nameL=el('label',null,'Nombre'); const nameI=el('input'); nameI.name='name'; nameI.autocomplete='name';
+  const mailL=el('label',null,'Correo'); const mailI=el('input'); mailI.type='email'; mailI.required=true; mailI.autocomplete='email';
+  const pwL=el('label',null,'Contraseña'); const pwI=el('input'); pwI.type='password'; pwI.required=true; pwI.minLength=8; pwI.autocomplete='current-password';
+  const hp=el('input'); hp.name='website'; hp.setAttribute('aria-hidden','true'); hp.tabIndex=-1; hp.style.position='absolute'; hp.style.left='-9999px';
+  const btn=el('button','btn btn-p','Iniciar sesión'); btn.style.width='100%'; btn.style.marginTop='16px';
+  const toggle=el('button','btn btn-g','Crear una cuenta nueva'); toggle.type='button'; toggle.style.width='100%'; toggle.style.marginTop='10px';
+  function setMode(m){mode=m; nameL.hidden=mailL.hidden=false; /* name visible only register */ nameL.hidden=(m==='login'); nameI.hidden=(m==='login'); pwI.required=true; btn.textContent=m==='login'?'Iniciar sesión':'Crear mi cuenta'; pwI.autocomplete=m==='login'?'current-password':'new-password';}
+  toggle.onclick=()=>setMode(mode==='login'?'register':'login');
+  f.append(nameL,nameI,mailL,mailI,pwL,pwI,hp,btn); card.appendChild(f); card.appendChild(toggle);
+  setMode('login');
+  f.onsubmit=async(e)=>{e.preventDefault(); escClear(errBox); btn.disabled=true;
+    try{
+      const payload={email:mailI.value,password:pwI.value,website:hp.value};
+      if(mode==='register')payload.name=nameI.value;
+      const r=await api('POST',mode==='login'?'/api/login':'/api/register',payload);
+      USER=r.user; header(); location.pathname='/app';
+    }catch(err){errBox.appendChild(msg(err.message))} finally{btn.disabled=false}};
+  app.appendChild(card);
+}
+async function dashboard(){
+  if(!USER){authView();return}
+  escClear(app);
+  app.appendChild(el('h2',null,'Hola, '+USER.name));
+  app.appendChild(el('p','small','Tus preguntas y respuestas privadas.'));
+  const formCard=el('div','card');
+  formCard.appendChild(el('h3',null,'Crear una pregunta'));
+  const errBox=el('div'); formCard.appendChild(errBox);
+  const f=el('form');
+  const tL=el('label',null,'Tu pregunta'); const tI=el('input'); tI.required=true; tI.maxLength=200; tI.placeholder='Ej. ¿Qué ciudad debería visitar?';
+  const dL=el('label',null,'Descripción (opcional)'); const dI=el('textarea'); dI.maxLength=1000;
+  const c1=el('label','check'); const a1=el('input'); a1.type='checkbox'; a1.checked=true; c1.append(a1,document.createTextNode('Permitir respuestas anónimas'));
+  const c2=el('label','check'); const a2=el('input'); a2.type='checkbox'; a2.checked=true; c2.append(a2,document.createTextNode('Permitir respuestas con identidad'));
+  const btn=el('button','btn btn-p','Crear y obtener mi enlace'); btn.style.marginTop='10px';
+  f.append(tL,tI,dL,dI,c1,c2,btn); formCard.appendChild(f); app.appendChild(formCard);
+  const list=el('div','grid'); list.style.marginTop='18px'; app.appendChild(list);
+  async function loadQ(){
+    escClear(list);
+    const r=await api('GET','/api/my-questions');
+    if(!r.questions.length)list.appendChild(el('p','small','Todavía no tienes preguntas. Crea la primera arriba.'));
+    r.questions.forEach(q=>{
+      const card=el('div','card qitem');
+      const top=el('div','row'); top.style.alignItems='center';
+      top.appendChild(el('h3',null,q.title));
+      const badges=el('div'); 
+      const b1=el('span','badge','💬 '+q.answer_count+' respuesta'+(q.answer_count===1?'':'s')); badges.appendChild(b1);
+      badges.appendChild(document.createTextNode(' '));
+      badges.appendChild(el('span','badge '+(q.is_open?'blue':'grey'),q.is_open?'Abierta':'Cerrada'));
+      top.appendChild(badges); card.appendChild(top);
+      if(q.description)card.appendChild(el('p',null,q.description));
+      card.appendChild(el('p','small mono',location.origin+'/q/'+q.slug));
+      const row=el('div','row'); row.style.marginTop='12px';
+      const ver=el('button','btn btn-p','Ver respuestas'); ver.onclick=()=>showAnswers(q);
+      const cop=el('button','btn btn-g','Copiar enlace'); cop.onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+'/q/'+q.slug);cop.textContent='¡Copiado!'}catch(e){cop.textContent='Copia el enlace arriba'}};
+      const tog=el('button','btn btn-g',q.is_open?'Cerrar pregunta':'Reabrir');
+      tog.onclick=async()=>{await api('PATCH','/api/my-questions/'+q.id,{is_open:!q.is_open}); loadQ();};
+      row.append(ver,cop,tog); card.appendChild(row);
+      const del=el('button','btn btn-g','Eliminar pregunta'); del.style.marginTop='10px';
+      del.onclick=()=>{ if(del.textContent!=='¿Seguro? Toca de nuevo para eliminar'){del.textContent='¿Seguro? Toca de nuevo para eliminar';return}
+        api('DELETE','/api/my-questions/'+q.id).then(loadQ).catch(e=>list.prepend(msg(e.message))) };
+      card.appendChild(del);
+      list.appendChild(card);
+    });
+  }
+  f.onsubmit=async(e)=>{e.preventDefault(); escClear(errBox); btn.disabled=true;
+    try{await api('POST','/api/questions',{title:tI.value,description:dI.value,allow_anon:a1.checked,allow_named:a2.checked}); f.reset(); a1.checked=a2.checked=true; loadQ();}
+    catch(err){errBox.appendChild(msg(err.message))} finally{btn.disabled=false}};
+  loadQ().catch(e=>app.appendChild(msg(e.message)));
+}
+async function showAnswers(q){
+  escClear(app);
+  const back=el('button','btn btn-g','← Volver a mis preguntas'); back.onclick=()=>dashboard(); app.appendChild(back);
+  app.appendChild(el('h2',null,q.title));
+  if(q.description)app.appendChild(el('p',null,q.description));
+  app.appendChild(el('p','small mono',location.origin+'/q/'+q.slug));
+  const box=el('div','grid'); box.style.marginTop='16px'; app.appendChild(box);
+  try{
+    const r=await api('GET','/api/my-questions/'+q.id+'/answers');
+    if(!r.answers.length)box.appendChild(el('p','small','Aún no hay respuestas. Comparte tu enlace.'));
+    r.answers.forEach(a=>{
+      const card=el('div','card');
+      const who=a.mode==='anon'?'Anónima':'👤 '+(a.display_name||'Con identidad');
+      card.appendChild(el('span','badge '+(a.mode==='anon'?'grey':'blue'),who));
+      card.appendChild(document.createTextNode(' '));
+      card.appendChild(el('span','small',new Date(a.created_at*1000).toLocaleString('es-MX')));
+      const p=el('p',null,a.body); p.style.whiteSpace='pre-wrap'; card.appendChild(p);
+      box.appendChild(card);
+    });
+  }catch(e){box.appendChild(msg(e.message))}
+}
+async function answerView(slug){
+  escClear(app);
+  const box=el('div'); box.appendChild(el('p','small','Cargando pregunta…')); app.appendChild(box);
+  let q;
+  try{ q=(await api('GET','/api/public/'+slug)).question; }
+  catch(e){ escClear(box); box.appendChild(msg(e.message)); return; }
+  escClear(box);
+  const card=el('div','card'); card.style.maxWidth='640px'; card.style.margin='16px auto';
+  card.appendChild(el('h2',null,q.title));
+  if(q.description)card.appendChild(el('p',null,q.description));
+  card.appendChild(el('p','small','Pregunta de '+q.owner_name+' · Tu respuesta solo la verá esa persona.'));
+  const errBox=el('div'); card.appendChild(errBox);
+  if(!q.is_open){card.appendChild(msg('Esta pregunta ya no acepta respuestas.')); box.appendChild(card); return;}
+  let mode=q.allow_anon?'anon':(q.allow_named?'named':'anon');
+  const seg=el('div','seg'); seg.style.margin='14px 0';
+  const bA=el('button',null,'Responder anónimamente'); const bN=el('button',null,'Responder con identidad');
+  function paint(){bA.className=mode==='anon'?'on':''; bN.className=mode==='named'?'on':''; nameWrap.hidden=mode!=='named';}
+  bA.onclick=()=>{mode='anon';paint()}; bN.onclick=()=>{mode='named';paint()};
+  if(q.allow_anon)seg.appendChild(bA); if(q.allow_named)seg.appendChild(bN);
+  bA.type=bN.type='button';
+  const nameWrap=el('div');
+  const nL=el('label',null,'Tu nombre'); const nI=el('input'); if(USER){nI.value=USER.name; nI.placeholder=USER.name}
+  const hp=el('input'); hp.name='website'; hp.tabIndex=-1; hp.setAttribute('aria-hidden','true'); hp.style.position='absolute'; hp.style.left='-9999px';
+  nameWrap.append(nL,nI);
+  const f=el('form');
+  const tL=el('label',null,'Tu respuesta'); const tA=el('textarea'); tA.required=true; tA.maxLength=2000;
+  const btn=el('button','btn btn-p','Enviar respuesta'); btn.style.width='100%'; btn.style.marginTop='14px';
+  f.append(seg,nameWrap,tL,tA,hp,btn); card.appendChild(f); paint(); box.appendChild(card);
+  let clientId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2));
+  f.onsubmit=async(e)=>{e.preventDefault(); escClear(errBox); btn.disabled=true;
+    try{
+      await api('POST','/api/public/'+slug+'/answers',{body:tA.value,mode,display_name:nI.value,client_id:clientId,website:hp.value});
+      escClear(box);
+      const done=el('div','card'); done.style.textAlign='center';
+      done.appendChild(el('h2',null,'✅ ¡Respuesta enviada!'));
+      done.appendChild(el('p',null,'Gracias. Solo la persona que creó la pregunta podrá leerla.'));
+      const home=el('button','btn btn-p','Crear mi propia pregunta en ASKLY'); home.onclick=()=>{location.pathname='/'}; done.appendChild(home);
+      box.appendChild(done);
+    }catch(err){errBox.appendChild(msg(err.message)); btn.disabled=false}};
+}
+async function start(){
+  try{ const r=await api('GET','/api/me'); USER=r.user; }catch(e){USER=null}
+  header();
+  const p=location.pathname;
+  if(p.startsWith('/q/'))answerView(decodeURIComponent(p.slice(3)));
+  else if(p.startsWith('/app'))dashboard();
+  else landing();
+}
+start();
+</script></body></html>

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: askly
+    runtime: python
+    buildCommand: "cp Dockerfile /dev/null; true"
+    startCommand: "python3 server.py"
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: ASKLY_DB
+        value: /tmp/askly.db
